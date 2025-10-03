@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: counter-backend
+  labels:
+    app: counter-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: counter-backend
+  template:
+    metadata:
+      labels:
+        app: counter-backend
+    spec:
+      containers:
+      - name: counter-backend
+        image: mikezvz/counter-backend:v1
+        ports:
+        - containerPort: 8080
+        env:
+        - name: npm_config_cache
+          value: ./.npm-cache
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: counter-database
+              key: database-user
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: counter-database
+              key: database-password
+        - name: DB_NAME
+          valueFrom:
+            secretKeyRef:
+              name: counter-database
+              key: database-name
+        - name: DB_HOST
+          valueFrom:
+            secretKeyRef:
+              name: counter-database
+              key: database-host
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: counter-backend
+  name: counter-backend
+spec:
+  selector:
+    app: counter-backend
+  ports:
+    - name: 8080-tcp
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP
+  sessionAffinity: None
