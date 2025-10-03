@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: counter-database
+  labels:
+    app: counter-database
+spec:
+  selector:
+    matchLabels:
+      app: counter-database
+  template:
+    metadata:
+      labels:
+        app: counter-database
+    spec:
+      containers:
+      - name: counter-database
+        image: registry.redhat.io/rhel8/postgresql-15:latest
+        env:
+        - name: POSTGRESQL_USER
+          valueFrom:
+            secretKeyRef:
+              name: counter-database
+              key: database-user
+        - name: POSTGRESQL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: counter-database
+              key: database-password
+        - name: POSTGRESQL_DATABASE
+          valueFrom:
+            secretKeyRef:
+              name: counter-database
+              key: database-name
+        ports:
+        - containerPort: 5432
+        volumeMounts:
+        - name: counter-database-data
+          mountPath: /var/lib/pgsql/data
+      volumes:
+      - name: counter-database-data
+        persistentVolumeClaim:
+          claimName: counter-database-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: counter-database
+  name: counter-database
+spec:
+  type: ClusterIP
+  selector:
+    app: counter-database
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432  
